@@ -10,7 +10,9 @@ from datetime import date, timedelta
 from collections import Counter, defaultdict
 from pathlib import Path
 
-GG = re.compile(r"\bgg\b", re.IGNORECASE)
+# A run of 2+ g's counts one per pair, rounded up (gggg = 2, ggggg = 3), capped at MAX_PER_RUN
+GG = re.compile(r"\bg{2,}\b", re.IGNORECASE)
+MAX_PER_RUN = 20
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
@@ -24,7 +26,7 @@ def count(messages):
         if author["isBot"]:
             continue
         names[author["id"]] = author.get("nickname") or author["name"]
-        n = len(GG.findall(m["content"]))
+        n = sum(min((len(run) + 1) // 2, MAX_PER_RUN) for run in GG.findall(m["content"]))
         totals[author["id"]] += n  # += 0 still registers people who never say gg
         monthly[author["id"]][int(m["timestamp"][5:7]) - 1] += n
         daily[author["id"]][m["timestamp"][:10]] += n
