@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exports the group chat for YEAR, then builds gg_chart.html
+# Exports the group chat for YEAR, then builds index.html
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./config.env
@@ -13,4 +13,4 @@ DISCORD_TOKEN="$DISCORD_TOKEN" FUCK_RUSSIA=true ./dce/DiscordChatExporter.Cli ex
   -o "$export_file"
 
 python gg.py "$export_file" "$YEAR"
-xdg-open gg_chart.html >/dev/null 2>&1 &
+xdg-open index.html >/dev/null 2>&1 &

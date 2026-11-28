@@ -1,5 +1,5 @@
 """Count whole-word "gg" (any case) per person in a DiscordChatExporter JSON export
-and write an interactive chart page, gg_chart.html.
+and write an interactive chart page, index.html.
 
 Usage: python gg.py export.json 2026
 """
@@ -54,7 +54,7 @@ def main():
     data = build_data(*count(export["messages"]), year)
 
     template = (Path(__file__).parent / "template.html").read_text(encoding="utf-8")
-    out = Path(__file__).parent / "gg_chart.html"
+    out = Path(__file__).parent / "index.html"
     out.write_text(template.replace("/*DATA*/null", json.dumps(data)), encoding="utf-8")
 
     for p in data["people"]:

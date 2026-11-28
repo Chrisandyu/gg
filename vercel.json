@@ -1,3 +1,0 @@
-{
-  "rewrites": [{ "source": "/", "destination": "/gg_chart.html" }]
-}
