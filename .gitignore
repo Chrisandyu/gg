@@ -3,3 +3,4 @@ config.env
 export_*.json
 # exporter binaries (downloaded, 70 MB)
 dce/
+bigemoji_cache.json

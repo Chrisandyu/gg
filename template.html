@@ -26,7 +26,7 @@
     margin: 0; background: var(--page); color: var(--ink);
     font: 15px/1.5 "gg sans", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  main { max-width: 1400px; margin: 0 auto; padding: 40px 16px 64px; }
+  main { max-width: 1400px; margin: 0 auto; padding: 8px 16px 64px; }
   h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
   .sub { color: var(--ink-2); margin: 0 0 28px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -38,6 +38,8 @@
   .card { padding: 20px 20px 8px; margin-bottom: 16px; }
   .card h2 { font-size: 16px; margin: 0; }
   .card p { color: var(--ink-2); font-size: 13px; margin: 2px 0 8px; }
+  .card p.fine { font-size: 10px; line-height: 1.4; color: var(--muted); }
+  .card-head > div:first-child { flex: 1 1 300px; }
   details { margin-top: 8px; }
   summary { cursor: pointer; color: var(--ink-2); font-size: 14px; padding: 8px 0; }
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; margin-bottom: 12px; }
@@ -56,14 +58,44 @@
   .mini h3 { font-size: 14px; font-weight: 600; margin: 10px 0 0; display: flex; align-items: center; gap: 8px; }
   .mini h3 .n { color: var(--muted); font-weight: 400; }
   .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  /* Wordle guess colours: green (few guesses) through orange, red for a fail */
+  :root { --w1: #1f8b4c; --w2: #23a559; --w3: #57f287; --w4: #f0b232; --w5: #e67e22; --w6: #c4581b; --wx: #f23f43; }
+  .top {
+    position: sticky; top: 0; z-index: 10; background: var(--page);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+    padding: 16px 0 12px; margin-bottom: 8px;
+  }
+  .top h1 { margin: 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 2px; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 6px; }
+  nav a:hover { color: var(--ink); background: var(--surface); }
+  nav a.active { color: var(--ink); background: #404249; }
+  .group { font-size: 22px; margin: 48px 0 12px; scroll-margin-top: 80px; }
+  #gg { scroll-margin-top: 80px; }
+  select {
+    font: inherit; font-size: 13px; color: var(--ink); background: #1e1f22; border: 0;
+    border-radius: 8px; padding: 6px 10px; cursor: pointer;
+  }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .gallery .item { background: #1e1f22; border-radius: 8px; padding: 12px 8px 8px; text-align: center; color: var(--ink); text-decoration: none; }
+  .gallery .glyph { font-size: 40px; line-height: 56px; height: 56px; }
+  .gallery img { width: 56px; height: 56px; object-fit: contain; }
+  .gallery.gifs { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .gallery.gifs img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; }
+  .gallery .count { color: var(--muted); font-size: 13px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <main>
-  <h1 id="title"></h1>
+  <header class="top">
+    <h1 id="title"></h1>
+    <nav>
+      <a href="#gg">gg</a><a href="#yap">yap</a><a href="#words">words</a><a href="#emoji">emoji</a><a href="#gifs">gifs</a><a href="#wordle">wordle</a><a href="#she-so-bad">she so bad</a><a href="#hop">hop</a>
+    </nav>
+  </header>
   <p class="sub" id="sub"></p>
 
-  <div class="tiles" id="tiles"></div>
+  <div class="tiles" id="gg"></div>
 
   <section class="card">
     <h2>Total gg per person</h2>
@@ -93,6 +125,123 @@
     </div>
     <div class="lines" id="lines"></div>
   </section>
+
+  <h2 class="group" id="yap">yap</h2>
+  <div class="tiles" id="yap-tiles"></div>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>yap per person</h2>
+      </div>
+      <div class="toggle" id="yap-toggle" role="group" aria-label="Measure">
+        <button data-key="messages" aria-pressed="true">Messages</button>
+        <button data-key="characters" aria-pressed="false">Characters</button>
+        <button data-key="words" aria-pressed="false">Words</button>
+        <button data-key="avgChars" aria-pressed="false">Avg length</button>
+      </div>
+    </div>
+    <div id="yap-bars"></div>
+  </section>
+  <section class="card">
+    <h2>messages per month</h2>
+    <div id="yap-monthly"></div>
+  </section>
+
+  <h2 class="group" id="words">words</h2>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>most used words</h2>
+        <p class="fine" id="words-excluded"></p>
+      </div>
+      <select id="words-person" aria-label="Person"></select>
+    </div>
+    <div id="words-bars"></div>
+  </section>
+
+  <h2 class="group" id="emoji">emoji</h2>
+  <div class="tiles" id="emoji-tiles"></div>
+  <section class="card">
+    <h2>emojis per person</h2>
+    <p>big emojis are the sticker-sized emoji images sent from the keyboard</p>
+    <div id="emoji-bars"></div>
+  </section>
+  <section class="card">
+    <h2>most used emojis</h2>
+    <div class="gallery" id="emoji-top"></div>
+  </section>
+  <section class="card">
+    <h2>most used big emojis</h2>
+    <div class="gallery" id="emoji-big"></div>
+  </section>
+
+  <h2 class="group" id="gifs">gifs</h2>
+  <section class="card">
+    <h2>gifs per person</h2>
+    <p>tenor, giphy, klipy, .gif</p>
+    <div id="gif-bars"></div>
+  </section>
+  <section class="card">
+    <h2>gifs per month</h2>
+    <div id="gif-monthly"></div>
+  </section>
+  <section class="card">
+    <h2>most sent gifs</h2>
+    <div class="gallery gifs" id="gif-top"></div>
+  </section>
+
+  <h2 class="group" id="wordle">wordle</h2>
+  <div class="tiles" id="wordle-tiles"></div>
+  <section class="card">
+    <h2>guesses per game</h2>
+    <div id="wordle-dist"></div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>wordle per person</h2>
+        <p>average counts solved games only (idk why), 👑 is best score of the day</p>
+      </div>
+      <div class="toggle" id="wordle-toggle" role="group" aria-label="Measure">
+        <button data-key="played" aria-pressed="true">Played</button>
+        <button data-key="avg" aria-pressed="false">Avg guesses</button>
+        <button data-key="crowns" aria-pressed="false">👑 Crowns</button>
+        <button data-key="fails" aria-pressed="false">Fails</button>
+      </div>
+    </div>
+    <div id="wordle-bars"></div>
+    <details>
+      <summary>show as table</summary>
+      <div class="table-wrap"><table id="wordle-table"></table></div>
+    </details>
+  </section>
+
+  <h2 class="group" id="she-so-bad">she so bad</h2>
+  <div class="tiles" id="ssb-tiles"></div>
+  <section class="card">
+    <h2>"she so bad" per month</h2>
+    <p>Envy only. counts shes so bad, she's sooo baddd, she is so bad, she bad and other spellings</p>
+    <div id="ssb-monthly"></div>
+  </section>
+  <section class="card">
+    <h2>spellings</h2>
+    <div id="ssb-variants"></div>
+  </section>
+
+  <h2 class="group" id="hop">hop</h2>
+  <section class="card">
+    <h2>hop per person</h2>
+    <p>counts hop, Hop?, hopping, hopped, hooop</p>
+    <div id="hop-bars"></div>
+  </section>
+  <section class="card">
+    <h2>hop per month</h2>
+    <div id="hop-monthly"></div>
+  </section>
+  <section class="card">
+    <h2>spellings</h2>
+    <div id="hop-variants"></div>
+  </section>
 </main>
 
 <script>
@@ -109,6 +258,20 @@ const series = DATA.series.map(s => ({ ...s, months: s.months.slice(0, lastMonth
 const monthTotals = months.map((_, i) => series.reduce((a, s) => a + s.months[i], 0));
 const peak = monthTotals.indexOf(Math.max(...monthTotals));
 
+function renderTiles(id, tiles) {
+  const box = document.getElementById(id);
+  box.replaceChildren(...tiles.map(([label, value, note]) => {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    for (const [cls, text] of [["label", label], ["value", value], ["note", note]]) {
+      const el = document.createElement("div");
+      el.className = cls; el.textContent = text;
+      tile.append(el);
+    }
+    return tile;
+  }));
+}
+
 function renderText() {
   document.getElementById("title").textContent = `${DATA.year} gg`;
   const top = DATA.people[0];
@@ -117,9 +280,7 @@ function renderText() {
     ["Top gg", top.name, `${fmt(top.total)} gg  (${Math.round(top.total / grand * 100)}%)`],
     ["Top month", new Date(2000, peak).toLocaleString("en-GB", { month: "long" }), `${fmt(monthTotals[peak])} gg`],
   ];
-  document.getElementById("tiles").innerHTML = tiles.map(([l, v, n]) =>
-    `<div class="tile"><div class="label">${l}</div><div class="value"></div><div class="note">${n}</div></div>`).join("");
-  document.querySelectorAll("#tiles .value").forEach((el, i) => el.textContent = tiles[i][1]);
+  renderTiles("gg", tiles);
 
   const table = document.getElementById("table");
   table.innerHTML = "";
@@ -150,32 +311,39 @@ function axis(extra) {
   };
 }
 
-function renderTotals() {
-  const people = [...DATA.people].reverse(); // largest at the top
-  const height = Math.max(160, people.length * 36 + 48);
-  Plotly.react("totals", [{
+// Horizontal bars, largest at the top. rows: [{name, value}]
+function barChart(id, rows, unit, { colour, format = fmt } = {}) {
+  rows = [...rows].reverse();
+  Plotly.react(id, [{
     type: "bar", orientation: "h",
-    x: people.map(p => p.total), y: people.map(p => p.name),
-    marker: { color: people.map(p => colourOf(p.name)), cornerradius: 4 },
+    x: rows.map(r => r.value), y: rows.map(r => r.name),
+    marker: { color: rows.map(r => colour ?? colourOf(r.name)), cornerradius: 4 },
     width: 0.6,
-    text: people.map(p => fmt(p.total)), textposition: "outside", cliponaxis: false,
+    text: rows.map(r => format(r.value)), textposition: "outside", cliponaxis: false,
     textfont: { color: css("--ink"), size: 13 },
-    hovertemplate: "<b>%{y}</b><br>%{x:,} gg<extra></extra>",
+    hovertemplate: `<b>%{y}</b><br>%{x:,} ${unit}<extra></extra>`,
   }], {
-    ...baseLayout(), height,
+    ...baseLayout(), height: Math.max(160, rows.length * 36 + 48),
     xaxis: axis({ showline: false, rangemode: "tozero", nticks: 16 }),
     yaxis: axis({ showgrid: false, showline: true, tickfont: { color: css("--ink"), size: 14 }, ticksuffix: "  " }),
-    margin: { t: 8, r: 48, b: 32, l: 16 },
+    margin: { t: 8, r: 64, b: 32, l: 16 },
   }, { displayModeBar: false, responsive: true });
 }
 
-function renderMonthly() {
-  const traces = series.map((s, i) => ({
-    type: "bar", name: s.name, x: months, y: s.months,
-    marker: { color: colourOf(s.name), line: { color: css("--surface"), width: 2 } },
-    hovertemplate: `${s.name}: %{y:,}<extra></extra>`,
-  }));
-  Plotly.react("monthly", traces, {
+function renderTotals() {
+  barChart("totals", DATA.people.map(p => ({ name: p.name, value: p.total })), "gg");
+}
+
+// Stacked monthly columns, one colour per person. byPerson: {name: [12 counts]}
+function stackedMonthly(id, byPerson, unit) {
+  const traces = DATA.people
+    .filter(p => byPerson[p.name]?.some(v => v > 0))
+    .map(p => ({
+      type: "bar", name: p.name, x: months, y: byPerson[p.name].slice(0, months.length),
+      marker: { color: colourOf(p.name), line: { color: css("--surface"), width: 2 } },
+      hovertemplate: `${p.name}: %{y:,} ${unit}<extra></extra>`,
+    }));
+  Plotly.react(id, traces, {
     ...baseLayout(), height: 380, barmode: "stack", bargap: 0.35, barcornerradius: 4,
     hovermode: "x unified",
     xaxis: axis({ showgrid: false, showline: true }),
@@ -183,6 +351,10 @@ function renderMonthly() {
     legend: { orientation: "h", x: 0, y: 1.12, font: { color: css("--ink"), size: 13 }, traceorder: "normal" },
     margin: { t: 40, r: 16, b: 40, l: 16 },
   }, { displayModeBar: false, responsive: true });
+}
+
+function renderMonthly() {
+  stackedMonthly("monthly", Object.fromEntries(series.map(s => [s.name, s.months])), "gg");
 }
 
 let resolution = "month";
@@ -229,13 +401,190 @@ function renderLines() {
   });
 }
 
-document.querySelectorAll(".toggle button").forEach(btn => btn.addEventListener("click", () => {
-  resolution = btn.dataset.res;
-  document.querySelectorAll(".toggle button").forEach(b => b.setAttribute("aria-pressed", b === btn));
-  renderLines();
-}));
+// Wire a button group: marks the pressed button and calls onPick with its data value
+function toggle(selector, attr, onPick) {
+  const buttons = document.querySelectorAll(`${selector} button`);
+  buttons.forEach(btn => btn.addEventListener("click", () => {
+    buttons.forEach(b => b.setAttribute("aria-pressed", b === btn));
+    onPick(btn.dataset[attr]);
+  }));
+}
+toggle(".toggle[aria-label=Resolution]", "res", res => { resolution = res; renderLines(); });
 
-function renderAll() { renderText(); renderTotals(); renderMonthly(); renderLines(); }
+const maxBy = (rows, key = "value") => rows.reduce((a, b) => (b[key] > a[key] ? b : a));
+const monthName = i => new Date(2000, i).toLocaleString("en-GB", { month: "long" });
+const sumMonths = byPerson => months.map((_, i) => Object.values(byPerson).reduce((a, m) => a + m[i], 0));
+
+// ---- yap ----
+let yapKey = "messages";
+const YAP_UNITS = { messages: "messages", characters: "characters", words: "words", avgChars: "characters per message" };
+function renderYap() {
+  const y = DATA.yap;
+  const total = y.messages.reduce((a, r) => a + r.value, 0);
+  renderTiles("yap-tiles", [
+    ["Messages", fmt(total), `${fmt(y.characters.reduce((a, r) => a + r.value, 0))} characters`],
+    ["Top yapper", y.messages[0].name, `${fmt(y.messages[0].value)} messages`],
+    ["Most characters", y.characters[0].name, `${fmt(y.characters[0].value)} characters`],
+    ["Longest messages", y.avgChars[0].name, `${y.avgChars[0].value} characters on average`],
+  ]);
+  barChart("yap-bars", y[yapKey], YAP_UNITS[yapKey]);
+  stackedMonthly("yap-monthly", y.monthly, "messages");
+}
+toggle("#yap-toggle", "key", key => { yapKey = key; renderYap(); });
+
+// ---- words ----
+const wordsSelect = document.getElementById("words-person");
+wordsSelect.append(...DATA.words.map(w => new Option(w.name, w.name)));
+function renderWords() {
+  const who = wordsSelect.value;
+  const rows = DATA.words.find(w => w.name === who).words.map(w => ({ name: w.word, value: w.count }));
+  barChart("words-bars", rows, "times", { colour: who === "Everyone" ? css("--s1") : colourOf(who) });
+}
+wordsSelect.addEventListener("change", renderWords);
+document.getElementById("words-excluded").textContent = `excludes ${DATA.stopwords.join(" ")}`;
+
+// ---- galleries ----
+function gallery(id, items) {
+  document.getElementById(id).replaceChildren(...items.map(({ glyph, image, href, count }) => {
+    const item = document.createElement(href ? "a" : "div");
+    item.className = "item";
+    if (href) { item.href = href; item.target = "_blank"; item.rel = "noopener"; }
+    if (image) {
+      const img = document.createElement("img");
+      img.src = image; img.alt = glyph ?? ""; img.loading = "lazy";
+      item.append(img);
+    } else {
+      const g = document.createElement("div");
+      g.className = "glyph"; g.textContent = glyph;
+      item.append(g);
+    }
+    const c = document.createElement("div");
+    c.className = "count"; c.textContent = fmt(count);
+    item.append(c);
+    return item;
+  }));
+}
+
+// ---- emoji ----
+function renderEmoji() {
+  const e = DATA.emoji;
+  const small = e.people.reduce((a, r) => a + r.small, 0);
+  const big = e.people.reduce((a, r) => a + r.big, 0);
+  renderTiles("emoji-tiles", [
+    ["Emojis", fmt(small + big), `${fmt(big)} are bryan giant emojis`],
+    ["Top emoji", e.people[0].name, `${fmt(e.people[0].small + e.people[0].big)} emojis`],
+    ["Favourite emoji", e.top[0].label, `used ${fmt(e.top[0].count)} times`],
+  ]);
+  const rows = [...e.people].reverse();
+  Plotly.react("emoji-bars", [["small", "emojis", "--s1"], ["big", "big emojis", "--s6"]].map(([key, label, colour]) => ({
+    type: "bar", orientation: "h", name: label,
+    x: rows.map(r => r[key]), y: rows.map(r => r.name),
+    marker: { color: css(colour), line: { color: css("--surface"), width: 2 } },
+    hovertemplate: `<b>%{y}</b><br>%{x:,} ${label}<extra></extra>`,
+  })), {
+    ...baseLayout(), barmode: "stack", height: Math.max(160, rows.length * 36 + 80), bargap: 0.35, barcornerradius: 4,
+    xaxis: axis({ showline: false, rangemode: "tozero", nticks: 16 }),
+    yaxis: axis({ showgrid: false, showline: true, tickfont: { color: css("--ink"), size: 14 }, ticksuffix: "  " }),
+    legend: { orientation: "h", x: 0, y: 1.08, font: { color: css("--ink"), size: 13 }, traceorder: "normal" },
+    margin: { t: 40, r: 16, b: 32, l: 16 },
+  }, { displayModeBar: false, responsive: true });
+  gallery("emoji-top", e.top.map(t => ({ glyph: t.label, image: t.image, count: t.count })));
+  gallery("emoji-big", e.topBig.map(t => ({ image: t.image, count: t.count })));
+}
+
+// ---- gifs ----
+function renderGifs() {
+  barChart("gif-bars", DATA.gifs.people, "gifs");
+  stackedMonthly("gif-monthly", DATA.gifs.monthly, "gifs");
+  gallery("gif-top", DATA.gifs.top.map(g => ({ image: g.thumb, href: g.url, count: g.count })));
+}
+
+// ---- wordle ----
+let wordleKey = "played";
+const GUESSES = ["1", "2", "3", "4", "5", "6", "X"];
+function renderWordle() {
+  const w = DATA.wordle;
+  const players = w.people.filter(p => p.played > 0);
+  const best = players.reduce((a, b) => (b.avg < a.avg ? b : a));
+  const crowned = maxBy(players, "crowns");
+  renderTiles("wordle-tiles", [
+    ["Group streak", `${fmt(w.streak)} days`, `${fmt(w.days)} daily results this year`],
+    ["Most played", players[0].name, `${fmt(players[0].played)} games`],
+    ["Best average", best.name, `${best.avg} guesses over ${best.played} games`],
+    ["Most 👑", crowned.name, `${fmt(crowned.crowns)} days on top`],
+  ]);
+
+  const rows = [...players].reverse();
+  Plotly.react("wordle-dist", GUESSES.map((g, i) => ({
+    type: "bar", orientation: "h", name: g === "X" ? "fail" : `${g}/6`,
+    x: rows.map(r => r.dist[i]), y: rows.map(r => r.name),
+    marker: { color: css(g === "X" ? "--wx" : `--w${g}`), line: { color: css("--surface"), width: 2 } },
+    hovertemplate: `<b>%{y}</b><br>${g}/6: %{x:,} games<extra></extra>`,
+  })), {
+    ...baseLayout(), barmode: "stack", height: Math.max(160, rows.length * 40 + 80), bargap: 0.3,
+    xaxis: axis({ showline: false, rangemode: "tozero", nticks: 16 }),
+    yaxis: axis({ showgrid: false, showline: true, tickfont: { color: css("--ink"), size: 14 }, ticksuffix: "  " }),
+    legend: { orientation: "h", x: 0, y: 1.1, font: { color: css("--ink"), size: 13 }, traceorder: "normal" },
+    margin: { t: 40, r: 16, b: 32, l: 16 },
+  }, { displayModeBar: false, responsive: true });
+
+  const byKey = players.map(p => ({ name: p.name, value: p[wordleKey] }))
+    .filter(r => r.value !== null)
+    .sort((a, b) => (wordleKey === "avg" ? a.value - b.value : b.value - a.value));
+  barChart("wordle-bars", byKey, { played: "games", avg: "guesses on average", crowns: "crowns", fails: "fails" }[wordleKey],
+    { format: v => (wordleKey === "avg" ? v.toFixed(2) : fmt(v)) });
+
+  const table = document.getElementById("wordle-table");
+  table.replaceChildren();
+  const head = table.insertRow();
+  ["Person", "Played", "Solved", "Avg", "👑", ...GUESSES.map(g => `${g}/6`)].forEach(h => {
+    const th = document.createElement("th"); th.textContent = h; head.append(th);
+  });
+  players.forEach(p => {
+    const row = table.insertRow();
+    [p.name, p.played, p.solved, p.avg?.toFixed(2) ?? "-", p.crowns, ...p.dist].forEach(v => row.insertCell().textContent = v);
+  });
+}
+toggle("#wordle-toggle", "key", key => { wordleKey = key; renderWordle(); });
+
+// ---- phrases ----
+function variantBars(id, variants, unit) {
+  barChart(id, variants.map(v => ({ name: v.text, value: v.count })), unit, { colour: css("--s1") });
+}
+
+function renderSheSoBad() {
+  const p = DATA.sheSoBad;
+  const total = p.people[0].value;
+  const perMonth = sumMonths(p.monthly);
+  const peakMonth = perMonth.indexOf(Math.max(...perMonth));
+  renderTiles("ssb-tiles", [
+    ["Times said", fmt(total), `by ${p.people[0].name}`],
+    ["Favourite spelling", p.variants[0].text, `${fmt(p.variants[0].count)} times`],
+    ["Peak month", monthName(peakMonth), `${fmt(perMonth[peakMonth])} times`],
+  ]);
+  stackedMonthly("ssb-monthly", p.monthly, "times");
+  variantBars("ssb-variants", p.variants, "times");
+}
+
+function renderHop() {
+  barChart("hop-bars", DATA.hop.people, "hops");
+  stackedMonthly("hop-monthly", DATA.hop.monthly, "hops");
+  variantBars("hop-variants", DATA.hop.variants, "times");
+}
+
+// Highlight the nav link for the section on screen
+const navLinks = [...document.querySelectorAll("nav a")];
+const anchors = navLinks.map(a => document.querySelector(a.getAttribute("href")));
+addEventListener("scroll", () => {
+  const current = anchors.filter(el => el.getBoundingClientRect().top < 120).pop() ?? anchors[0];
+  navLinks.forEach((a, i) => a.classList.toggle("active", anchors[i] === current));
+}, { passive: true });
+
+function renderAll() {
+  renderText(); renderTotals(); renderMonthly(); renderLines();
+  renderYap(); renderWords(); renderEmoji(); renderGifs(); renderWordle(); renderSheSoBad(); renderHop();
+  dispatchEvent(new Event("scroll"));
+}
 renderAll();
 </script>
 </body>
