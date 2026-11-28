@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GG Leaderboard</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  /* Discord default dark theme ("Ash") */
+  :root {
+    color-scheme: dark;
+    --page: #313338;     /* chat canvas */
+    --surface: #2b2d31;  /* sidebar / embed background */
+    --ink: #f2f3f5;      /* header text */
+    --ink-2: #dbdee1;    /* normal text */
+    --muted: #949ba4;    /* timestamps */
+    --grid: #3f4147;     /* divider */
+    --axis: #4e5058;
+    /* Series: Discord brand, status and role colours */
+    --s1: #5865f2;  --s2: #23a559;  --s3: #f0b232;  --s4: #f23f43;
+    --s5: #00a8fc;  --s6: #eb459e;  --s7: #e67e22;  --s8: #1abc9c;
+    --s9: #9b59b6;  --s10: #95a5a6; --s11: #fee75c; --s12: #607d8b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 15px/1.5 "gg sans", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--ink-2); margin: 0 0 28px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile, .card { background: var(--surface); border-radius: 12px; }
+  .tile { padding: 16px 18px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .tile .note { color: var(--muted); font-size: 13px; }
+  .card { padding: 20px 20px 8px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin: 0; }
+  .card p { color: var(--ink-2); font-size: 13px; margin: 2px 0 8px; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--ink-2); font-size: 14px; padding: 8px 0; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; margin-bottom: 12px; }
+  .table-wrap { overflow-x: auto; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink-2); font-weight: 600; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .toggle { display: inline-flex; background: #1e1f22; border-radius: 8px; padding: 3px; }
+  .toggle button {
+    font: inherit; font-size: 13px; color: var(--ink-2); background: none; border: 0;
+    padding: 5px 14px; border-radius: 6px; cursor: pointer;
+  }
+  .toggle button[aria-pressed="true"] { background: var(--s1); color: #fff; }
+  .lines { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 12px; }
+  .mini h3 { font-size: 14px; font-weight: 600; margin: 10px 0 0; display: flex; align-items: center; gap: 8px; }
+  .mini h3 .n { color: var(--muted); font-weight: 400; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Total gg per person</h2>
+    <p>("gg gg") counts as 2</p>
+    <div id="totals"></div>
+  </section>
+
+  <section class="card">
+    <h2>gg per month</h2>
+    <div id="monthly"></div>
+    <details>
+      <summary>show as table</summary>
+      <div class="table-wrap"><table id="table"></table></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>gg over time per person</h2>
+        <p>scale changable -> -> -></p>
+      </div>
+      <div class="toggle" role="group" aria-label="Resolution">
+        <button data-res="month" aria-pressed="true">Month</button>
+        <button data-res="day" aria-pressed="false">Day</button>
+      </div>
+    </div>
+    <div class="lines" id="lines"></div>
+  </section>
+</main>
+
+<script>
+const DATA = /*DATA*/null;
+
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fmt = n => n.toLocaleString("en-GB");
+const grand = DATA.people.reduce((a, p) => a + p.total, 0);
+
+// Trim months after the last one with any gg (e.g. the rest of an unfinished year)
+const lastMonth = Math.max(...DATA.series.flatMap(s => s.months.map((v, i) => v > 0 ? i : 0)));
+const months = DATA.months.slice(0, lastMonth + 1);
+const series = DATA.series.map(s => ({ ...s, months: s.months.slice(0, lastMonth + 1) }));
+const monthTotals = months.map((_, i) => series.reduce((a, s) => a + s.months[i], 0));
+const peak = monthTotals.indexOf(Math.max(...monthTotals));
+
+function renderText() {
+  document.getElementById("title").textContent = `${DATA.year} gg`;
+  const top = DATA.people[0];
+  const tiles = [
+    ["Total gg", fmt(grand), `across ${DATA.people.length} people`],
+    ["Top gg", top.name, `${fmt(top.total)} gg  (${Math.round(top.total / grand * 100)}%)`],
+    ["Top month", new Date(2000, peak).toLocaleString("en-GB", { month: "long" }), `${fmt(monthTotals[peak])} gg`],
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(([l, v, n]) =>
+    `<div class="tile"><div class="label">${l}</div><div class="value"></div><div class="note">${n}</div></div>`).join("");
+  document.querySelectorAll("#tiles .value").forEach((el, i) => el.textContent = tiles[i][1]);
+
+  const table = document.getElementById("table");
+  table.innerHTML = "";
+  const head = table.insertRow();
+  ["Person", ...months, "Total"].forEach(h => { const th = document.createElement("th"); th.textContent = h; head.appendChild(th); });
+  series.forEach(s => {
+    const row = table.insertRow();
+    [s.name, ...s.months.map(fmt), fmt(s.months.reduce((a, b) => a + b, 0))].forEach(v => row.insertCell().textContent = v);
+  });
+}
+
+// Each person keeps the same colour in both charts, assigned by rank
+const colourOf = name => css(`--s${DATA.people.findIndex(p => p.name === name) % 12 + 1}`);
+
+function baseLayout() {
+  return {
+    paper_bgcolor: css("--surface"), plot_bgcolor: css("--surface"),
+    font: { family: '"gg sans", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif', color: css("--ink-2"), size: 13 },
+    hoverlabel: { bgcolor: css("--surface"), bordercolor: css("--axis"), font: { color: css("--ink"), size: 13 } },
+    margin: { t: 8, r: 16, b: 40, l: 16 },
+  };
+}
+
+function axis(extra) {
+  return {
+    gridcolor: css("--grid"), gridwidth: 1, linecolor: css("--axis"),
+    zeroline: false, tickfont: { color: css("--muted") }, fixedrange: true, automargin: true, ...extra,
+  };
+}
+
+function renderTotals() {
+  const people = [...DATA.people].reverse(); // largest at the top
+  const height = Math.max(160, people.length * 36 + 48);
+  Plotly.react("totals", [{
+    type: "bar", orientation: "h",
+    x: people.map(p => p.total), y: people.map(p => p.name),
+    marker: { color: people.map(p => colourOf(p.name)), cornerradius: 4 },
+    width: 0.6,
+    text: people.map(p => fmt(p.total)), textposition: "outside", cliponaxis: false,
+    textfont: { color: css("--ink"), size: 13 },
+    hovertemplate: "<b>%{y}</b><br>%{x:,} gg<extra></extra>",
+  }], {
+    ...baseLayout(), height,
+    xaxis: axis({ showline: false, rangemode: "tozero", nticks: 16 }),
+    yaxis: axis({ showgrid: false, showline: true, tickfont: { color: css("--ink"), size: 14 }, ticksuffix: "  " }),
+    margin: { t: 8, r: 48, b: 32, l: 16 },
+  }, { displayModeBar: false, responsive: true });
+}
+
+function renderMonthly() {
+  const traces = series.map((s, i) => ({
+    type: "bar", name: s.name, x: months, y: s.months,
+    marker: { color: colourOf(s.name), line: { color: css("--surface"), width: 2 } },
+    hovertemplate: `${s.name}: %{y:,}<extra></extra>`,
+  }));
+  Plotly.react("monthly", traces, {
+    ...baseLayout(), height: 380, barmode: "stack", bargap: 0.35, barcornerradius: 4,
+    hovermode: "x unified",
+    xaxis: axis({ showgrid: false, showline: true }),
+    yaxis: axis({ showline: false, rangemode: "tozero", nticks: 12 }),
+    legend: { orientation: "h", x: 0, y: 1.12, font: { color: css("--ink"), size: 13 }, traceorder: "normal" },
+    margin: { t: 40, r: 16, b: 40, l: 16 },
+  }, { displayModeBar: false, responsive: true });
+}
+
+let resolution = "month";
+
+function renderLines() {
+  const box = document.getElementById("lines");
+  box.replaceChildren();
+  const byDay = resolution === "day";
+  series.forEach(s => {
+    const colour = colourOf(s.name);
+    const total = s.months.reduce((a, b) => a + b, 0);
+    const mini = document.createElement("div");
+    mini.className = "mini";
+    const h = document.createElement("h3");
+    const dot = document.createElement("span");
+    dot.className = "dot"; dot.style.background = colour;
+    const n = document.createElement("span");
+    n.className = "n"; n.textContent = fmt(total);
+    h.append(dot, s.name, n);
+    const plot = document.createElement("div");
+    mini.append(h, plot);
+    box.append(mini);
+
+    const y = byDay ? s.days : s.months;
+    const peak = Math.max(...y);
+    Plotly.newPlot(plot, [{
+      type: "scatter", mode: byDay ? "lines" : "lines+markers",
+      x: byDay ? DATA.days : months, y,
+      line: { color: colour, width: byDay ? 1.5 : 2 },
+      marker: { size: 6, color: colour },
+      fill: "tozeroy", fillcolor: colour + "26",
+      hovertemplate: (byDay ? "%{x|%d %b}" : "%{x}") + ": %{y:,} gg<extra></extra>",
+    }], {
+      ...baseLayout(), height: 280, hovermode: "x",
+      margin: { t: 8, r: 16, b: 32, l: 8 },
+      xaxis: axis(byDay
+        ? { type: "date", showgrid: true, showline: true, dtick: "M1", tickformat: "%b",
+            minor: { dtick: 7 * 86400000, showgrid: false, ticks: "outside", ticklen: 3, tickcolor: css("--axis") } }
+        : { showgrid: true, showline: true }),
+      // Counts are whole numbers: step by 1 for small peaks, otherwise ~8 gridlines
+      yaxis: axis({ showline: false, tickformat: ",d",
+        ...(peak < 8 ? { dtick: 1, range: [0, Math.max(peak, 1) * 1.1] } : { rangemode: "tozero", nticks: 8 }) }),
+    }, { displayModeBar: false, responsive: true });
+  });
+}
+
+document.querySelectorAll(".toggle button").forEach(btn => btn.addEventListener("click", () => {
+  resolution = btn.dataset.res;
+  document.querySelectorAll(".toggle button").forEach(b => b.setAttribute("aria-pressed", b === btn));
+  renderLines();
+}));
+
+function renderAll() { renderText(); renderTotals(); renderMonthly(); renderLines(); }
+renderAll();
+</script>
+</body>
+</html>

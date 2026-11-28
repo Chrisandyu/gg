@@ -1,0 +1,5 @@
+# secrets and private chat data: never commit
+config.env
+export_*.json
+# exporter binaries (downloaded, 70 MB)
+dce/
